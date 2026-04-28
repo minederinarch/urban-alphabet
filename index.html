@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Sağlıklı Kent(ler)in Alfabesi</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#f4f3ef;--surface:#fff;--text:#1a1a1a;--muted:#888;--subtle:#aaa;--border:#e5e3de;--accent:#2d6a4f;--accent-light:#f0efe9;--dark:#1a1a1a;--hot:#e76f51}
+body{font-family:'Instrument Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+input:focus,textarea:focus{outline:none;border-color:var(--accent)!important}
+::selection{background:#2d6a4f33}
+
+header{background:var(--dark);color:#eee;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{font-size:17px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+header p{margin:3px 0 0;font-size:11px;font-weight:400;opacity:.5}
+
+.mode-btns{display:flex;gap:4px}
+.mode-btn{padding:7px 14px;border:1px solid rgba(255,255,255,.15);border-radius:6px;background:transparent;color:rgba(255,255,255,.4);font-family:inherit;font-size:12px;font-weight:400;cursor:pointer}
+.mode-btn.active{background:rgba(255,255,255,.12);color:#fff;font-weight:600}
+
+/* Letter grid */
+.letter-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:24px}
+.letter-btn{padding:12px 0;border:1px solid var(--border);border-radius:6px;background:var(--surface);font-family:inherit;font-weight:600;font-size:14px;color:var(--text);cursor:pointer;position:relative;transition:all .15s}
+.letter-btn:active{transform:scale(.95)}
+.letter-btn.has-entries{background:var(--accent-light)}
+.letter-btn .badge{position:absolute;top:-4px;right:-4px;width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+/* Form */
+.form-label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:6px}
+.form-input,.form-textarea{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:8px;font-family:inherit;font-size:15px;background:#fafaf8;box-sizing:border-box;transition:border-color .2s}
+.form-textarea{font-size:14px;resize:none}
+.btn-primary{width:100%;padding:14px;border:none;border-radius:8px;background:var(--dark);color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s}
+.btn-primary:disabled{background:#ccc;cursor:default}
+.btn-outline{padding:14px 32px;border:2px solid var(--accent);border-radius:8px;background:#fff;color:var(--accent);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer}
+
+/* Entry cards */
+.entry-card{padding:14px 18px;border-left:3px solid var(--accent);background:#fafaf8;margin-bottom:8px;border-radius:0 5px 5px 0}
+.entry-card.hot{border-left-color:var(--hot);background:#fef7f4}
+.entry-card .letter{font-weight:700;font-size:13px;color:var(--accent);text-transform:uppercase;letter-spacing:.03em}
+.entry-card .term{font-weight:650;font-size:15px;color:var(--text);margin-left:8px}
+.entry-card .desc{margin:4px 0 0;font-size:13px;color:#666;line-height:1.55}
+.entry-card .delete-btn{background:none;border:none;color:#ccc;font-size:18px;cursor:pointer;padding:2px 6px;line-height:1}
+
+/* Presenter */
+.presenter{height:calc(100vh - 58px);display:grid;grid-template-columns:1fr 1fr}
+.panel-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--subtle);margin-bottom:16px}
+
+/* Admin */
+.banned-tag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;background:#fde8e8;color:#c0392b;border-radius:20px;font-size:13px;font-weight:500}
+.banned-tag button{background:none;border:none;color:#c0392b;font-size:16px;cursor:pointer;padding:0;line-height:1;opacity:.6}
+
+/* Mobile tabs */
+.mobile-tabs{display:none;background:#fff;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.mobile-tab{flex:1;padding:13px 0;border:none;background:#fff;font-family:inherit;font-size:13px;font-weight:400;color:#999;cursor:pointer;border-bottom:2px solid transparent}
+.mobile-tab.active{background:var(--bg);color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.animate-in{animation:slideUp .4s ease}
+
+@media(max-width:800px){
+  .desktop-only{display:none!important}
+  .mobile-tabs{display:flex!important}
+  .mobile-only{display:block!important}
+  .presenter{grid-template-columns:1fr!important;grid-template-rows:1fr 1fr!important}
+}
+@media(min-width:801px){
+  .mobile-only{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef, useMemo } = React;
+
+// ─── CONFIG ───
+const SUPABASE_URL = "https://lidsjejakdaezkzfxqtf.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxpZHNqZWpha2RhZXpremZ4cXRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzczNjA5MTEsImV4cCI6MjA5MjkzNjkxMX0.TCf2OXOvp0Ef7Qc9fUCMTINgGamokJbLfccA2AIMUKM";
+const ADMIN_PASSWORD = "kent2026";
+const ALPHABET = ["A","B","C","Ç","D","E","F","G","Ğ","H","I","İ","J","K","L","M","N","O","Ö","P","R","S","Ş","T","U","Ü","V","Y","Z"];
+
+// ─── SUPABASE FETCH ───
+const supaFetch = async (path, options = {}) => {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1${path}`, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      "Content-Type": "application/json",
+      Prefer: options.prefer || "return=representation",
+    },
+    ...options,
+  });
+  if (!res.ok) return null;
+  const text = await res.text();
+  return text ? JSON.parse(text) : null;
+};
+
+// ─── WORD CLOUD (SVG, canvas-measured, spiral) ───
+function WordCloud({ words }) {
+  const containerRef = useRef(null);
+  const canvasRef = useRef(null);
+  const [dims, setDims] = useState({ w: 600, h: 400 });
+  const [placed, setPlaced] = useState([]);
+
+  useEffect(() => {
+    const measure = () => {
+      if (containerRef.current) {
+        const r = containerRef.current.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) setDims({ w: r.width, h: r.height });
+      }
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
+  const colors = ["#2d6a4f","#1a1a1a","#40916c","#264653","#e76f51","#2a9d8f","#bc6c25","#52796f","#354f52","#6b705c","#a68a64","#588157","#3a5a40","#7f4f24","#936639","#555"];
+
+  useEffect(() => {
+    if (!words.length || dims.w < 10) { setPlaced([]); return; }
+    if (!canvasRef.current) canvasRef.current = document.createElement("canvas");
+    const ctx = canvasRef.current.getContext("2d");
+
+    const maxCount = Math.max(...words.map(w => w.count));
+    const minCount = Math.min(...words.map(w => w.count));
+    const minFS = 13, maxFS = Math.min(62, dims.h / 3.5, dims.w / 8);
+    const pad = 4;
+
+    const items = words.map((word, i) => {
+      const ratio = maxCount > minCount ? (word.count - minCount) / (maxCount - minCount) : 0.5;
+      const fs = minFS + ratio * (maxFS - minFS);
+      const rotate = (fs < maxFS * 0.5 && (i % 4 === 1)) ? 90 : 0;
+      const fontWeight = fs > maxFS * 0.6 ? 700 : fs > maxFS * 0.35 ? 600 : 400;
+      ctx.font = `${fontWeight} ${fs}px 'Instrument Sans', sans-serif`;
+      const tw = ctx.measureText(word.text).width + pad * 2;
+      const th = fs * 1.2 + pad * 2;
+      const bw = rotate === 90 ? th : tw;
+      const bh = rotate === 90 ? tw : th;
+      return { text: word.text, count: word.count, fs, fontWeight, rotate, tw, th, bw, bh, color: colors[i % colors.length], x:0, y:0, placed:false };
+    });
+
+    const cx = dims.w / 2, cy = dims.h / 2, occ = [];
+    const collides = (x,y,w,h) => {
+      if (x<0||y<0||x+w>dims.w||y+h>dims.h) return true;
+      for (const r of occ) { if (!(x+w<=r.x||x>=r.x+r.w||y+h<=r.y||y>=r.y+r.h)) return true; }
+      return false;
+    };
+
+    items.forEach(item => {
+      for (let t=0; t<800; t++) {
+        const a=0.3*t, r=1.2*t;
+        const tx=cx+r*Math.cos(a)-item.bw/2, ty=cy+r*Math.sin(a)-item.bh/2;
+        if (!collides(tx,ty,item.bw,item.bh)) {
+          item.x=tx; item.y=ty; item.placed=true;
+          occ.push({x:tx,y:ty,w:item.bw,h:item.bh}); break;
+        }
+      }
+    });
+    setPlaced(items.filter(it=>it.placed));
+  }, [words, dims]);
+
+  if (!words.length) {
+    return (
+      <div ref={containerRef} style={{width:"100%",height:"100%",display:"flex",alignItems:"center",justifyContent:"center"}}>
+        <span style={{color:"#bbb",fontSize:14}}>Terimler eklendikçe burada görünecek...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={containerRef} style={{width:"100%",height:"100%",position:"relative",overflow:"hidden"}}>
+      <svg width={dims.w} height={dims.h} style={{display:"block"}}>
+        {placed.map((item,i) => {
+          const tx = item.rotate===90 ? item.x+item.bw/2 : item.x+4;
+          const ty = item.rotate===90 ? item.y+item.bh/2 : item.y+item.fs*0.95+4;
+          const transform = item.rotate===90 ? `translate(${tx},${ty}) rotate(-90)` : `translate(${tx},${ty})`;
+          return (
+            <text key={item.text+i} transform={transform} style={{
+              fontSize:item.fs, fontFamily:"'Instrument Sans',sans-serif", fontWeight:item.fontWeight,
+              fill:item.color, opacity:0.8+(item.fs/62)*0.2,
+              dominantBaseline:item.rotate===90?"central":"auto", textAnchor:item.rotate===90?"middle":"start",
+            }}>{item.text}</text>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
+
+// ─── ENTRY CARD ───
+function EntryCard({ entry, isHot, showDelete, onDelete }) {
+  return (
+    <div className={`entry-card${isHot?" hot":""}`} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}}>
+      <div style={{flex:1}}>
+        <div style={{display:"flex",alignItems:"baseline",gap:8}}>
+          <span className="letter">{entry.letter}</span>
+          <span className="term">{entry.term}</span>
+          {isHot && <span title="En popüler terim">🔥</span>}
+        </div>
+        {entry.description && <p className="desc">{entry.description}</p>}
+      </div>
+      {showDelete && <button className="delete-btn" onClick={()=>onDelete(entry.id)} title="Sil">×</button>}
+    </div>
+  );
+}
+
+// ─── LETTER GRID ───
+function LetterGrid({ onSelect, letterCounts }) {
+  return (
+    <div className="letter-grid">
+      {ALPHABET.map(letter => {
+        const count = letterCounts[letter] || 0;
+        return (
+          <button key={letter} className={`letter-btn${count?" has-entries":""}`} onClick={()=>onSelect(letter)}>
+            {letter}
+            {count > 0 && <span className="badge">{count}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ─── TERM FORM ───
+function TermForm({ letter, term, setTerm, desc, setDesc, sending, onSubmit, onBack, bannedWords }) {
+  const [blocked, setBlocked] = useState("");
+  const checkAndSubmit = () => {
+    const lower = term.trim().toLowerCase();
+    const match = bannedWords.find(bw => lower.includes(bw.toLowerCase()));
+    if (match) { setBlocked("Bu terim kullanılamaz."); setTimeout(()=>setBlocked(""),3000); return; }
+    onSubmit();
+  };
+
+  return (
+    <div>
+      <button onClick={onBack} style={{background:"none",border:"none",color:"var(--accent)",fontSize:14,fontWeight:500,cursor:"pointer",padding:"0 0 16px",display:"flex",alignItems:"center",gap:6}}>
+        <span style={{fontSize:18,lineHeight:1}}>‹</span> Harf seçimine dön
+      </button>
+      <div style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:48,height:48,borderRadius:10,background:"var(--accent)",color:"#fff",fontSize:22,fontWeight:700,marginBottom:16}}>{letter}</div>
+      <p style={{margin:"0 0 20px",fontSize:13,color:"#999",lineHeight:1.5}}><strong style={{color:"#666"}}>{letter}</strong> harfiyle başlayan, sağlıklı kenti tanımlayan bir terim yazın.</p>
+      <div style={{marginBottom:16}}>
+        <label className="form-label">Terim *</label>
+        <input className="form-input" type="text" value={term} onChange={e=>setTerm(e.target.value)} placeholder={`${letter} harfiyle bir terim...`} onKeyDown={e=>e.key==="Enter"&&term.trim()&&checkAndSubmit()} autoFocus />
+      </div>
+      <div style={{marginBottom:18}}>
+        <label className="form-label">Açıklama <span style={{opacity:.5}}>(isteğe bağlı)</span></label>
+        <textarea className="form-textarea" value={desc} onChange={e=>setDesc(e.target.value)} placeholder="Bu terim sağlıklı kent için ne ifade ediyor?" rows={3} />
+      </div>
+      <button className="btn-primary" onClick={checkAndSubmit} disabled={!term.trim()||sending}>{sending?"Gönderiliyor...":"Gönder"}</button>
+      {blocked && <p style={{textAlign:"center",color:"#c0392b",fontSize:14,fontWeight:500,marginTop:12}}>⚠ {blocked}</p>}
+    </div>
+  );
+}
+
+// ─── ADMIN PANEL ───
+function AdminPanel({ entries, bannedWords, onDeleteEntry, onAddBanned, onRemoveBanned, onResetAll }) {
+  const [newBanned, setNewBanned] = useState("");
+  const addWord = () => { if (!newBanned.trim()) return; onAddBanned(newBanned.trim()); setNewBanned(""); };
+
+  return (
+    <div style={{padding:24,maxWidth:700,margin:"0 auto"}}>
+      <div style={{marginBottom:32}}>
+        <h3 style={{fontSize:15,fontWeight:650,marginBottom:12}}>Yasaklı Kelimeler</h3>
+        <p style={{fontSize:12,color:"#999",marginBottom:14}}>Bu listedeki kelimeler katılımcılar tarafından kullanılamaz.</p>
+        <div style={{display:"flex",gap:8,marginBottom:14}}>
+          <input className="form-input" type="text" value={newBanned} onChange={e=>setNewBanned(e.target.value)} placeholder="Yasaklanacak kelime..." onKeyDown={e=>e.key==="Enter"&&addWord()} style={{flex:1}} />
+          <button onClick={addWord} disabled={!newBanned.trim()} style={{padding:"10px 20px",border:"none",borderRadius:8,background:newBanned.trim()?"#c0392b":"#ddd",color:"#fff",fontSize:13,fontWeight:600,cursor:newBanned.trim()?"pointer":"default"}}>Ekle</button>
+        </div>
+        {bannedWords.length===0 ? <p style={{color:"#ccc",fontSize:13}}>Henüz yasaklı kelime yok.</p> : (
+          <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+            {bannedWords.map((w,i)=>(
+              <span key={i} className="banned-tag">{w}<button onClick={()=>onRemoveBanned(w)}>×</button></span>
+            ))}
+          </div>
+        )}
+      </div>
+      <div style={{marginBottom:32}}>
+        <h3 style={{fontSize:15,fontWeight:650,marginBottom:12}}>Terimler ({entries.length})</h3>
+        {entries.length===0 ? <p style={{color:"#ccc",fontSize:13}}>Henüz terim eklenmedi.</p> : (
+          [...entries].reverse().map(e=><EntryCard key={e.id} entry={e} showDelete onDelete={onDeleteEntry} />)
+        )}
+      </div>
+      <div style={{paddingTop:16,borderTop:"1px solid #eee"}}>
+        <button onClick={onResetAll} style={{padding:"10px 20px",border:"1px solid #e74c3c",borderRadius:8,background:"#fff",color:"#e74c3c",fontSize:13,fontWeight:600,cursor:"pointer"}}>Tüm Verileri Sil</button>
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ───
+function App() {
+  const [entries, setEntries] = useState([]);
+  const [bannedWords, setBannedWords] = useState([]);
+  const [selectedLetter, setSelectedLetter] = useState(null);
+  const [term, setTerm] = useState("");
+  const [desc, setDesc] = useState("");
+  const [sending, setSending] = useState(false);
+  const [participantStep, setParticipantStep] = useState("letter");
+  const [mode, setMode] = useState("input");
+  const [mobileTab, setMobileTab] = useState("form");
+  const [lastAddedId, setLastAddedId] = useState(null);
+  const [adminAuth, setAdminAuth] = useState(false);
+  const [adminPass, setAdminPass] = useState("");
+  const [adminError, setAdminError] = useState(false);
+  const [connected, setConnected] = useState(false);
+
+  const fetchAll = useCallback(async () => {
+    try {
+      const [ent, banned] = await Promise.all([
+        supaFetch("/entries?order=created_at.asc"),
+        supaFetch("/banned_words?order=word.asc"),
+      ]);
+      if (ent) { setEntries(ent); setConnected(true); }
+      if (banned) setBannedWords(banned.map(b=>b.word));
+    } catch(e) { console.error(e); }
+  }, []);
+
+  useEffect(() => {
+    fetchAll();
+    const interval = setInterval(fetchAll, 2500);
+    return () => clearInterval(interval);
+  }, [fetchAll]);
+
+  const letterCounts = useMemo(() => {
+    const c = {};
+    entries.forEach(e => c[e.letter] = (c[e.letter]||0)+1);
+    return c;
+  }, [entries]);
+
+  const cloudWords = useMemo(() => {
+    const freq = {};
+    entries.forEach(e => { const w=e.term.toLowerCase().trim(); if(w) freq[w]=(freq[w]||0)+1; });
+    return Object.entries(freq).map(([text,count])=>({text,count})).sort((a,b)=>b.count-a.count).slice(0,60);
+  }, [entries]);
+
+  const topTerm = useMemo(() => {
+    const freq = {};
+    entries.forEach(e => { const w=e.term.toLowerCase().trim(); if(w) freq[w]=(freq[w]||0)+1; });
+    let max=0, top="";
+    Object.entries(freq).forEach(([t,c])=>{ if(c>max&&c>1){max=c;top=t;} });
+    return top;
+  }, [entries]);
+
+  const reversedEntries = useMemo(() => [...entries].reverse(), [entries]);
+
+  const handleSubmit = async () => {
+    if (!term.trim()||!selectedLetter) return;
+    setSending(true);
+    try {
+      const result = await supaFetch("/entries", { method:"POST", body:JSON.stringify({letter:selectedLetter,term:term.trim(),description:desc.trim()}) });
+      if (result?.[0]) setLastAddedId(result[0].id);
+      await fetchAll();
+      setTerm(""); setDesc("");
+      setParticipantStep("thanks");
+    } catch(e) { console.error(e); }
+    finally { setSending(false); }
+  };
+
+  const deleteEntry = async (id) => {
+    await supaFetch(`/entries?id=eq.${id}`, {method:"DELETE"});
+    await fetchAll();
+  };
+
+  const addBanned = async (word) => {
+    await supaFetch("/banned_words", {method:"POST",body:JSON.stringify({word})});
+    await fetchAll();
+  };
+
+  const removeBanned = async (word) => {
+    await supaFetch(`/banned_words?word=eq.${encodeURIComponent(word)}`, {method:"DELETE"});
+    await fetchAll();
+  };
+
+  const resetAll = async () => {
+    if (!confirm("TÜM terimler silinecek. Emin misiniz?")) return;
+    await supaFetch("/entries?id=not.is.null", {method:"DELETE"});
+    await fetchAll();
+  };
+
+  const tryAdminLogin = () => {
+    if (adminPass===ADMIN_PASSWORD) { setAdminAuth(true); setAdminError(false); }
+    else { setAdminError(true); setTimeout(()=>setAdminError(false),2000); }
+  };
+
+  const startOver = () => { setSelectedLetter(null); setTerm(""); setDesc(""); setParticipantStep("letter"); };
+
+  const renderParticipantForm = () => {
+    if (participantStep==="thanks") {
+      return (
+        <div style={{textAlign:"center",padding:"40px 20px"}}>
+          <div style={{fontSize:48,marginBottom:16}}>🌿</div>
+          <h2 style={{margin:"0 0 10px",fontSize:20,fontWeight:700}}>Katkınız için teşekkürler!</h2>
+          <p style={{margin:"0 0 32px",fontSize:14,color:"#999",lineHeight:1.6}}>Tanımınız sağlıklı kent alfabesine eklendi.</p>
+          <button className="btn-outline" onClick={startOver}>Yeni bir tanım eklemek istiyorum</button>
+        </div>
+      );
+    }
+    if (participantStep==="form"&&selectedLetter) {
+      return <TermForm letter={selectedLetter} term={term} setTerm={setTerm} desc={desc} setDesc={setDesc} sending={sending} onSubmit={handleSubmit} onBack={()=>{setSelectedLetter(null);setTerm("");setDesc("");setParticipantStep("letter");}} bannedWords={bannedWords} />;
+    }
+    return (
+      <div>
+        <h2 style={{margin:"0 0 6px",fontSize:16,fontWeight:650}}>Bir harf seçin</h2>
+        <p style={{margin:"0 0 20px",fontSize:13,color:"#999",lineHeight:1.5}}>Seçtiğiniz harfle başlayan, sağlıklı kenti tanımlayan bir terim yazacaksınız.</p>
+        <LetterGrid onSelect={(l)=>{setSelectedLetter(l);setParticipantStep("form");}} letterCounts={letterCounts} />
+      </div>
+    );
+  };
+
+  return (
+    <div>
+      {/* HEADER */}
+      <header>
+        <div>
+          <h1>Sağlıklı Kent(ler)in Alfabesi</h1>
+          <p>{entries.length} terim · {Object.keys(letterCounts).length}/29 harf{connected?" · canlı":""}</p>
+        </div>
+        <div className="mode-btns">
+          {[{key:"input",label:"Katılımcı"},{key:"presenter",label:"Sunum"},{key:"admin",label:"Yönetici"}].map(m=>(
+            <button key={m.key} className={`mode-btn${mode===m.key?" active":""}`} onClick={()=>setMode(m.key)}>{m.label}</button>
+          ))}
+        </div>
+      </header>
+
+      {/* INPUT MODE */}
+      {mode==="input" && (
+        <>
+          {/* Mobile tabs */}
+          <div className="mobile-tabs">
+            {[{key:"form",label:"Terim Ekle"},{key:"cloud",label:"Kelime Bulutu"},{key:"list",label:"Tanımlar"}].map(t=>(
+              <button key={t.key} className={`mobile-tab${mobileTab===t.key?" active":""}`} onClick={()=>setMobileTab(t.key)}>{t.label}</button>
+            ))}
+          </div>
+
+          {/* Mobile content */}
+          <div className="mobile-only" style={{display:"none"}}>
+            {mobileTab==="form" && <div style={{padding:20,maxWidth:480,margin:"0 auto"}}>{renderParticipantForm()}</div>}
+            {mobileTab==="cloud" && <div style={{padding:16,height:"calc(100vh - 130px)"}}><WordCloud words={cloudWords} /></div>}
+            {mobileTab==="list" && (
+              <div style={{padding:20}}>
+                {reversedEntries.length===0 ? <p style={{color:"#bbb",fontSize:13}}>Henüz terim eklenmedi.</p>
+                : reversedEntries.map(e=><EntryCard key={e.id} entry={e} isHot={topTerm&&e.term.toLowerCase().trim()===topTerm} />)}
+              </div>
+            )}
+          </div>
+
+          {/* Desktop */}
+          <div className="desktop-only" style={{display:"grid",gridTemplateColumns:"420px 1fr",height:"calc(100vh - 58px)"}}>
+            <div style={{padding:28,borderRight:"1px solid var(--border)",overflowY:"auto",background:"var(--surface)"}}>
+              {renderParticipantForm()}
+            </div>
+            <div style={{display:"flex",flexDirection:"column"}}>
+              <div style={{flex:"0 0 55%",padding:24,borderBottom:"1px solid var(--border)",background:"var(--surface)"}}>
+                <div className="panel-label">Kelime Bulutu</div>
+                <div style={{width:"100%",height:"calc(100% - 30px)"}}><WordCloud words={cloudWords} /></div>
+              </div>
+              <div style={{flex:1,padding:24,overflowY:"auto"}}>
+                <div className="panel-label">Katılımcı Tanımları ({entries.length})</div>
+                {reversedEntries.length===0 ? <p style={{color:"#bbb",fontSize:13}}>Henüz terim eklenmedi.</p>
+                : reversedEntries.slice(0,40).map(e=><EntryCard key={e.id} entry={e} isHot={topTerm&&e.term.toLowerCase().trim()===topTerm} />)}
+              </div>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* PRESENTER MODE */}
+      {mode==="presenter" && (
+        <div className="presenter">
+          <div style={{padding:24,overflowY:"auto",background:"var(--bg)",borderRight:"1px solid var(--border)"}}>
+            <div className="panel-label">Katılımcı Tanımları</div>
+            {reversedEntries.length===0 ? <p style={{color:"#bbb",fontSize:14}}>Katılımcılar terim ekledikçe burada görünecek...</p>
+            : reversedEntries.map(e=><EntryCard key={e.id} entry={e} isHot={topTerm&&e.term.toLowerCase().trim()===topTerm} />)}
+          </div>
+          <div style={{padding:30,background:"var(--surface)",display:"flex",flexDirection:"column"}}>
+            <div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}>
+              <span className="panel-label" style={{marginBottom:0}}>Alfabe Bulutu</span>
+              <span style={{fontSize:12,color:"#ccc"}}>{entries.length} terim · {cloudWords.length} benzersiz</span>
+            </div>
+            <div style={{flex:1,minHeight:0}}><WordCloud words={cloudWords} /></div>
+          </div>
+        </div>
+      )}
+
+      {/* ADMIN MODE */}
+      {mode==="admin" && (
+        !adminAuth ? (
+          <div style={{maxWidth:340,margin:"60px auto",padding:24,textAlign:"center"}}>
+            <div style={{fontSize:40,marginBottom:16}}>🔒</div>
+            <h2 style={{fontSize:16,fontWeight:650,marginBottom:16}}>Yönetici Girişi</h2>
+            <input className="form-input" type="password" value={adminPass} onChange={e=>setAdminPass(e.target.value)} placeholder="Şifre" onKeyDown={e=>e.key==="Enter"&&tryAdminLogin()} style={{textAlign:"center",marginBottom:12}} />
+            <button className="btn-primary" onClick={tryAdminLogin}>Giriş</button>
+            {adminError && <p style={{color:"#c0392b",fontSize:13,marginTop:10}}>Şifre yanlış.</p>}
+          </div>
+        ) : (
+          <AdminPanel entries={entries} bannedWords={bannedWords} onDeleteEntry={deleteEntry} onAddBanned={addBanned} onRemoveBanned={removeBanned} onResetAll={resetAll} />
+        )
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("app")).render(<App />);
+</script>
+</body>
+</html>
